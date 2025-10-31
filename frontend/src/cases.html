@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用例管理 - IO性能测试管理平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f9fafb;
+        }
+        
+        .case-card {
+            transition: all 0.3s ease;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .case-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            border-color: #3b82f6;
+        }
+        
+        .modal {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(59, 130, 246, 0.3);
+        }
+        
+        .btn-secondary {
+            background: #6b7280;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-secondary:hover {
+            background: #4b5563;
+            transform: translateY(-1px);
+        }
+        
+        .form-input {
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 12px 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .form-input:focus {
+            border-color: #3b82f6;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .form-select {
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 12px 16px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+        
+        .form-select:focus {
+            border-color: #3b82f6;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .loading-spinner {
+            border: 2px solid #f3f4f6;
+            border-top: 2px solid #3b82f6;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .parameter-group {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        
+        .parameter-group h4 {
+            margin: 0 0 12px 0;
+            color: #374151;
+            font-weight: 600;
+        }
+        
+        .fio-preview {
+            background: #1f2937;
+            color: #f9fafb;
+            padding: 16px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            overflow-x: auto;
+        }
+        
+        .template-badge {
+            background: #10b981;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .public-badge {
+            background: #3b82f6;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <h1 class="text-xl font-semibold text-gray-900">IO性能测试平台</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="index.html" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
+                        <i class="fas fa-tachometer-alt mr-1"></i>仪表板
+                    </a>
+                    <a href="nodes.html" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
+                        <i class="fas fa-server mr-1"></i>节点管理
+                    </a>
+                    <a href="cases.html" class="text-blue-600 hover:text-blue-700 px-3 py-2 rounded-md text-sm font-medium bg-blue-50">
+                        <i class="fas fa-file-alt mr-1"></i>用例管理
+                    </a>
+                    <a href="tasks.html" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
+                        <i class="fas fa-tasks mr-1"></i>任务管理
+                    </a>
+                    <div class="relative">
+                        <button id="userMenuBtn" class="flex items-center text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                            <img id="userAvatar" class="h-8 w-8 rounded-full bg-gray-300" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' class='h-8 w-8 text-gray-500' fill='currentColor' viewBox='0 0 24 24'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E" alt="用户头像">
+                        </button>
+                        <div id="userMenu" class="hidden origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 focus:outline-none z-50">
+                            <div class="py-1">
+                                <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">个人设置</a>
+                                <a href="#" onclick="logout()" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">退出登录</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- 页面标题和操作 -->
+        <div class="flex justify-between items-center mb-8">
+            <div>
+                <h2 class="text-2xl font-bold text-gray-900">用例管理</h2>
+                <p class="mt-1 text-sm text-gray-600">配置和管理FIO测试用例</p>
+            </div>
+            <button id="addCaseBtn" class="btn-primary px-4 py-2 text-white rounded-lg font-medium">
+                <i class="fas fa-plus mr-2"></i>创建用例
+            </button>
+        </div>
+
+        <!-- 筛选和搜索 -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
+            <div class="flex flex-col sm:flex-row gap-4">
+                <div class="flex-1">
+                    <input type="text" id="searchInput" placeholder="搜索用例名称、描述..." 
+                           class="form-input w-full">
+                </div>
+                <div class="flex gap-2">
+                    <select id="rwModeFilter" class="form-select">
+                        <option value="">所有模式</option>
+                        <option value="read">顺序读</option>
+                        <option value="write">顺序写</option>
+                        <option value="randread">随机读</option>
+                        <option value="randwrite">随机写</option>
+                        <option value="rw">顺序读写</option>
+                        <option value="randrw">随机读写</option>
+                    </select>
+                    <select id="templateFilter" class="form-select">
+                        <option value="">所有类型</option>
+                        <option value="template">模板</option>
+                        <option value="custom">自定义</option>
+                    </select>
+                    <button id="refreshBtn" class="btn-secondary px-4 py-2 text-white rounded-lg font-medium">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 用例列表 -->
+        <div id="casesList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- 用例卡片将通过JavaScript动态生成 -->
+        </div>
+
+        <!-- 空状态 -->
+        <div id="emptyState" class="hidden text-center py-12">
+            <i class="fas fa-file-alt text-6xl text-gray-300 mb-4"></i>
+            <h3 class="text-lg font-medium text-gray-900 mb-2">暂无用例</h3>
+            <p class="text-gray-500 mb-4">开始创建您的第一个FIO测试用例</p>
+            <button onclick="openAddCaseModal()" class="btn-primary px-6 py-2 text-white rounded-lg font-medium">
+                <i class="fas fa-plus mr-2"></i>创建用例
+            </button>
+        </div>
+    </div>
+
+    <!-- 创建/编辑用例模态框 -->
+    <div id="caseModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div class="modal fixed inset-0 transition-opacity" onclick="closeCaseModal()"></div>
+            <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-4xl sm:w-full">
+                <div class="modal-content">
+                    <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-medium text-gray-900" id="modalTitle">创建用例</h3>
+                            <button onclick="closeCaseModal()" class="text-gray-400 hover:text-gray-500">
+                                <i class="fas fa-times text-xl"></i>
+                            </button>
+                        </div>
+                        
+                        <form id="caseForm" class="space-y-6">
+                            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                                <!-- 基本信息 -->
+                                <div class="parameter-group">
+                                    <h4><i class="fas fa-info-circle mr-2"></i>基本信息</h4>
+                                    <div class="space-y-4">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">用例名称 *</label>
+                                            <input type="text" id="caseName" name="case_name" class="form-input w-full" required>
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">描述</label>
+                                            <textarea id="description" name="description" rows="3" class="form-input w-full" placeholder="用例描述和说明"></textarea>
+                                        </div>
+                                        <div class="flex items-center space-x-4">
+                                            <label class="flex items-center">
+                                                <input type="checkbox" id="isPublic" name="is_public" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                                <span class="ml-2 block text-sm text-gray-700">公开用例</span>
+                                            </label>
+                                            <label class="flex items-center">
+                                                <input type="checkbox" id="isTemplate" name="is_template" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                                <span class="ml-2 block text-sm text-gray-700">设为模板</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- IO设置 -->
+                                <div class="parameter-group">
+                                    <h4><i class="fas fa-cogs mr-2"></i>IO设置</h4>
+                                    <div class="space-y-4">
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-700 mb-1">IO引擎</label>
+                                                <select id="ioEngine" name="io_engine" class="form-select w-full">
+                                                    <option value="libaio">libaio</option>
+                                                    <option value="sync">sync</option>
+                                                    <option value="psync">psync</option>
+                                                    <option value="mmap">mmap</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-700 mb-1">块大小</label>
+                                                <input type="text" id="blockSize" name="block_size" class="form-input w-full" value="4k">
+                                            </div>
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-700 mb-1">队列深度</label>
+                                                <input type="number" id="queueDepth" name="queue_depth" class="form-input w-full" value="32" min="1" max="1024">
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-700 mb-1">IO大小</label>
+                                                <input type="text" id="ioSize" name="io_size" class="form-input w-full" value="1G">
+                                            </div>
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-700 mb-1">运行时间(秒)</label>
+                                                <input type="number" id="runtime" name="runtime" class="form-input w-full" value="60" min="1">
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-700 mb-1">作业数</label>
+                                                <input type="number" id="numjobs" name="numjobs" class="form-input w-full" value="1" min="1" max="128">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                                <!-- 测试模式 -->
+                                <div class="parameter-group">
+                                    <h4><i class="fas fa-exchange-alt mr-2"></i>测试模式</h4>
+                                    <div class="space-y-4">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">读写模式</label>
+                                            <select id="rwMode" name="rw_mode" class="form-select w-full" onchange="updateRwRatioVisibility()">
+                                                <option value="read">顺序读</option>
+                                                <option value="write">顺序写</option>
+                                                <option value="randread">随机读</option>
+                                                <option value="randwrite">随机写</option>
+                                                <option value="rw">顺序读写</option>
+                                                <option value="randrw">随机读写</option>
+                                            </select>
+                                        </div>
+                                        <div id="rwRatioField">
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">读写比例</label>
+                                            <input type="text" id="rwRatio" name="rw_ratio" class="form-input w-full" value="50/50" placeholder="如: 50/50">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">压缩比</label>
+                                            <input type="number" id="compressionRatio" name="compression_ratio" class="form-input w-full" value="0" min="0" max="1" step="0.01">
+                                            <p class="text-xs text-gray-500 mt-1">0-1之间，0表示不压缩</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- 高级选项 -->
+                                <div class="parameter-group">
+                                    <h4><i class="fas fa-sliders-h mr-2"></i>高级选项</h4>
+                                    <div class="space-y-4">
+                                        <div class="flex items-center space-x-4">
+                                            <label class="flex items-center">
+                                                <input type="checkbox" id="directIO" name="direct_io" checked class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                                <span class="ml-2 block text-sm text-gray-700">直接IO</span>
+                                            </label>
+                                            <label class="flex items-center">
+                                                <input type="checkbox" id="timeBased" name="time_based" checked class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                                <span class="ml-2 block text-sm text-gray-700">基于时间</span>
+                                            </label>
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">验证模式</label>
+                                            <select id="verify" name="verify" class="form-select w-full">
+                                                <option value="">无验证</option>
+                                                <option value="md5">MD5</option>
+                                                <option value="crc32c">CRC32C</option>
+                                                <option value="crc32c-intel">CRC32C-Intel</option>
+                                            </select>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <label class="flex items-center">
+                                                <input type="checkbox" id="verifyFatal" name="verify_fatal" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                                <span class="ml-2 block text-sm text-gray-700">验证失败时终止</span>
+                                            </label>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <label class="flex items-center">
+                                                <input type="checkbox" id="groupReporting" name="group_reporting" checked class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                                <span class="ml-2 block text-sm text-gray-700">组报告</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- FIO命令预览 -->
+                            <div class="parameter-group">
+                                <h4><i class="fas fa-terminal mr-2"></i>FIO命令预览</h4>
+                                <div class="fio-preview" id="fioPreview">
+                                    <!-- FIO命令将通过JavaScript动态生成 -->
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                        <button type="button" onclick="saveCase()" class="btn-primary w-full inline-flex justify-center rounded-md border border-transparent px-4 py-2 text-base font-medium text-white sm:ml-3 sm:w-auto sm:text-sm">
+                            <span id="saveBtnText">保存</span>
+                            <div id="saveBtnLoading" class="loading-spinner ml-2 hidden"></div>
+                        </button>
+                        <button type="button" onclick="previewFioCommand()" class="btn-secondary w-full inline-flex justify-center rounded-md border border-transparent px-4 py-2 text-base font-medium text-white sm:ml-3 sm:w-auto sm:text-sm">
+                            <i class="fas fa-eye mr-2"></i>预览命令
+                        </button>
+                        <button type="button" onclick="closeCaseModal()" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 px-4 py-2 text-base font-medium text-gray-700 hover:bg-gray-50 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                            取消
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script src="js/cases.js"></script>
+</body>
+</html>

@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>任务管理 - IO性能测试管理平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f9fafb;
+        }
+        
+        .task-card {
+            transition: all 0.3s ease;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            border-color: #3b82f6;
+        }
+        
+        .status-pending { background-color: #f59e0b; }
+        .status-running { background-color: #10b981; }
+        .status-completed { background-color: #059669; }
+        .status-failed { background-color: #ef4444; }
+        .status-cancelled { background-color: #6b7280; }
+        
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        
+        .modal {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(59, 130, 246, 0.3);
+        }
+        
+        .btn-secondary {
+            background: #6b7280;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-secondary:hover {
+            background: #4b5563;
+            transform: translateY(-1px);
+        }
+        
+        .btn-success {
+            background: #10b981;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-success:hover {
+            background: #059669;
+            transform: translateY(-1px);
+        }
+        
+        .btn-danger {
+            background: #ef4444;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-danger:hover {
+            background: #dc2626;
+            transform: translateY(-1px);
+        }
+        
+        .form-input {
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 12px 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .form-input:focus {
+            border-color: #3b82f6;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .form-select {
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 12px 16px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+        
+        .form-select:focus {
+            border-color: #3b82f6;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .loading-spinner {
+            border: 2px solid #f3f4f6;
+            border-top: 2px solid #3b82f6;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .chart-container {
+            height: 400px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 16px;
+            background: white;
+        }
+        
+        .log-container {
+            height: 300px;
+            overflow-y: auto;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 16px;
+            background: #1f2937;
+            color: #f9fafb;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+        
+        .log-entry {
+            margin-bottom: 4px;
+            padding: 2px 0;
+        }
+        
+        .log-debug { color: #9ca3af; }
+        .log-info { color: #f9fafb; }
+        .log-warning { color: #f59e0b; }
+        .log-error { color: #ef4444; }
+        
+        .performance-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+        }
+        
+        .performance-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #3b82f6;
+        }
+        
+        .performance-label {
+            font-size: 14px;
+            color: #6b7280;
+            margin-top: 4px;
+        }
+        
+        .node-status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+        
+        .node-status-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 16px;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: #3b82f6;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <h1 class="text-xl font-semibold text-gray-900">IO性能测试平台</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="index.html" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
+                        <i class="fas fa-tachometer-alt mr-1"></i>仪表板
+                    </a>
+                    <a href="nodes.html" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
+                        <i class="fas fa-server mr-1"></i>节点管理
+                    </a>
+                    <a href="cases.html" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
+                        <i class="fas fa-file-alt mr-1"></i>用例管理
+                    </a>
+                    <a href="tasks.html" class="text-blue-600 hover:text-blue-700 px-3 py-2 rounded-md text-sm font-medium bg-blue-50">
+                        <i class="fas fa-tasks mr-1"></i>任务管理
+                    </a>
+                    <div class="relative">
+                        <button id="userMenuBtn" class="flex items-center text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                            <img id="userAvatar" class="h-8 w-8 rounded-full bg-gray-300" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' class='h-8 w-8 text-gray-500' fill='currentColor' viewBox='0 0 24 24'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E" alt="用户头像">
+                        </button>
+                        <div id="userMenu" class="hidden origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 focus:outline-none z-50">
+                            <div class="py-1">
+                                <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">个人设置</a>
+                                <a href="#" onclick="logout()" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">退出登录</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- 页面标题和操作 -->
+        <div class="flex justify-between items-center mb-8">
+            <div>
+                <h2 class="text-2xl font-bold text-gray-900">任务管理</h2>
+                <p class="mt-1 text-sm text-gray-600">管理和监控IO测试任务</p>
+            </div>
+            <button id="addTaskBtn" class="btn-primary px-4 py-2 text-white rounded-lg font-medium">
+                <i class="fas fa-plus mr-2"></i>创建任务
+            </button>
+        </div>
+
+        <!-- 任务统计卡片 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="performance-card">
+                <div class="performance-value" id="totalTasks">0</div>
+                <div class="performance-label">总任务数</div>
+            </div>
+            <div class="performance-card">
+                <div class="performance-value text-green-600" id="runningTasks">0</div>
+                <div class="performance-label">运行中</div>
+            </div>
+            <div class="performance-card">
+                <div class="performance-value text-blue-600" id="completedTasks">0</div>
+                <div class="performance-label">已完成</div>
+            </div>
+            <div class="performance-card">
+                <div class="performance-value text-red-600" id="failedTasks">0</div>
+                <div class="performance-label">失败</div>
+            </div>
+        </div>
+
+        <!-- 筛选和搜索 -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
+            <div class="flex flex-col sm:flex-row gap-4">
+                <div class="flex-1">
+                    <input type="text" id="searchInput" placeholder="搜索任务名称..." 
+                           class="form-input w-full">
+                </div>
+                <div class="flex gap-2">
+                    <select id="statusFilter" class="form-select">
+                        <option value="">所有状态</option>
+                        <option value="pending">待执行</option>
+                        <option value="running">运行中</option>
+                        <option value="completed">已完成</option>
+                        <option value="failed">失败</option>
+                        <option value="cancelled">已取消</option>
+                    </select>
+                    <button id="refreshBtn" class="btn-secondary px-4 py-2 text-white rounded-lg font-medium">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 任务列表 -->
+        <div id="tasksList" class="space-y-4">
+            <!-- 任务卡片将通过JavaScript动态生成 -->
+        </div>
+
+        <!-- 空状态 -->
+        <div id="emptyState" class="hidden text-center py-12">
+            <i class="fas fa-tasks text-6xl text-gray-300 mb-4"></i>
+            <h3 class="text-lg font-medium text-gray-900 mb-2">暂无任务</h3>
+            <p class="text-gray-500 mb-4">开始创建您的第一个IO测试任务</p>
+            <button onclick="openCreateTaskModal()" class="btn-primary px-6 py-2 text-white rounded-lg font-medium">
+                <i class="fas fa-plus mr-2"></i>创建任务
+            </button>
+        </div>
+    </div>
+
+    <!-- 创建任务模态框 -->
+    <div id="createTaskModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div class="modal fixed inset-0 transition-opacity" onclick="closeCreateTaskModal()"></div>
+            <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
+                <div class="modal-content">
+                    <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-medium text-gray-900">创建任务</h3>
+                            <button onclick="closeCreateTaskModal()" class="text-gray-400 hover:text-gray-500">
+                                <i class="fas fa-times text-xl"></i>
+                            </button>
+                        </div>
+                        
+                        <form id="createTaskForm" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">任务名称 *</label>
+                                <input type="text" id="taskName" name="task_name" class="form-input w-full" required>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">描述</label>
+                                <textarea id="taskDescription" name="description" rows="3" class="form-input w-full" placeholder="任务描述和说明"></textarea>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">选择测试用例 *</label>
+                                <select id="testCaseSelect" name="test_case_id" class="form-select w-full" required>
+                                    <option value="">请选择测试用例</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">选择节点 *</label>
+                                <div id="nodeSelection" class="space-y-2 max-h-40 overflow-y-auto border border-gray-200 rounded-lg p-2">
+                                    <!-- 节点选择列表 -->
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center">
+                                <input type="checkbox" id="isPublicTask" name="is_public" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                <label for="isPublicTask" class="ml-2 block text-sm text-gray-700">公开任务（所有用户可见）</label>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                        <button type="button" onclick="createTask()" class="btn-primary w-full inline-flex justify-center rounded-md border border-transparent px-4 py-2 text-base font-medium text-white sm:ml-3 sm:w-auto sm:text-sm">
+                            <span id="createTaskBtnText">创建任务</span>
+                            <div id="createTaskBtnLoading" class="loading-spinner ml-2 hidden"></div>
+                        </button>
+                        <button type="button" onclick="closeCreateTaskModal()" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 px-4 py-2 text-base font-medium text-gray-700 hover:bg-gray-50 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                            取消
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 任务详情模态框 -->
+    <div id="taskDetailModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div class="modal fixed inset-0 transition-opacity" onclick="closeTaskDetailModal()"></div>
+            <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-6xl sm:w-full">
+                <div class="modal-content">
+                    <!-- 模态框头部 -->
+                    <div class="bg-gray-50 px-4 py-3 sm:px-6 flex items-center justify-between">
+                        <h3 class="text-lg font-medium text-gray-900" id="taskDetailTitle">任务详情</h3>
+                        <button onclick="closeTaskDetailModal()" class="text-gray-400 hover:text-gray-500">
+                            <i class="fas fa-times text-xl"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- 模态框内容 -->
+                    <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                        <!-- 任务基本信息 -->
+                        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-6">
+                            <div class="performance-card">
+                                <div class="performance-value" id="detailStatus">-</div>
+                                <div class="performance-label">任务状态</div>
+                            </div>
+                            <div class="performance-card">
+                                <div class="performance-value" id="detailDuration">0s</div>
+                                <div class="performance-label">运行时间</div>
+                            </div>
+                            <div class="performance-card">
+                                <div class="performance-value" id="detailIOPS">0</div>
+                                <div class="performance-label">平均IOPS</div>
+                            </div>
+                            <div class="performance-card">
+                                <div class="performance-value" id="detailBandwidth">0 MB/s</div>
+                                <div class="performance-label">平均带宽</div>
+                            </div>
+                        </div>
+                        
+                        <!-- 节点状态 -->
+                        <div class="mb-6">
+                            <h4 class="text-lg font-medium text-gray-900 mb-4">节点状态</h4>
+                            <div id="nodeStatusGrid" class="node-status-grid">
+                                <!-- 节点状态卡片 -->
+                            </div>
+                        </div>
+                        
+                        <!-- 性能图表 -->
+                        <div class="mb-6">
+                            <h4 class="text-lg font-medium text-gray-900 mb-4">性能监控</h4>
+                            <div class="chart-container">
+                                <div id="performanceChart" style="width: 100%; height: 100%;"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- 实时日志 -->
+                        <div>
+                            <h4 class="text-lg font-medium text-gray-900 mb-4">执行日志</h4>
+                            <div class="log-container" id="taskLogs">
+                                <div class="text-center text-gray-400 py-8">
+                                    <i class="fas fa-file-alt text-4xl mb-2"></i>
+                                    <p>暂无日志数据</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 模态框底部 -->
+                    <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                        <button id="startTaskBtn" onclick="startTask()" class="btn-success w-full inline-flex justify-center rounded-md border border-transparent px-4 py-2 text-base font-medium text-white sm:ml-3 sm:w-auto sm:text-sm">
+                            <i class="fas fa-play mr-2"></i>开始任务
+                        </button>
+                        <button id="stopTaskBtn" onclick="stopTask()" class="btn-danger w-full inline-flex justify-center rounded-md border border-transparent px-4 py-2 text-base font-medium text-white sm:ml-3 sm:w-auto sm:text-sm">
+                            <i class="fas fa-stop mr-2"></i>停止任务
+                        </button>
+                        <button id="cloneTaskBtn" onclick="cloneTask()" class="btn-secondary w-full inline-flex justify-center rounded-md border border-transparent px-4 py-2 text-base font-medium text-white sm:ml-3 sm:w-auto sm:text-sm">
+                            <i class="fas fa-copy mr-2"></i>克隆任务
+                        </button>
+                        <button onclick="closeTaskDetailModal()" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 px-4 py-2 text-base font-medium text-gray-700 hover:bg-gray-50 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                            关闭
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script src="js/tasks.js"></script>
+</body>
+</html>

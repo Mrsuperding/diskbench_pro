@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - IO性能测试管理平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #06b6d4 100%);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        
+        .floating-particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 1;
+        }
+        
+        .particle {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.7; }
+            50% { transform: translateY(-20px) rotate(180deg); opacity: 1; }
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+        
+        .form-input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .form-input:focus {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
+        }
+        
+        .form-input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.3);
+        }
+        
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+        
+        .logo {
+            background: linear-gradient(135deg, #ffffff, #e5e7eb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .error-message {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fecaca;
+        }
+        
+        .success-message {
+            background: rgba(16, 185, 129, 0.2);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: #6ee7b7;
+        }
+    </style>
+</head>
+<body>
+    <!-- 浮动粒子背景 -->
+    <div class="floating-particles" id="particles"></div>
+    
+    <!-- 主要内容 -->
+    <div class="relative z-10 min-h-screen flex items-center justify-center p-4">
+        <div class="w-full max-w-md">
+            <!-- Logo和品牌 -->
+            <div class="text-center mb-8">
+                <div class="logo text-4xl font-bold mb-2">IO测试平台</div>
+                <p class="text-white/80 text-lg">专业IO性能测试管理</p>
+            </div>
+            
+            <!-- 登录卡片 -->
+            <div class="glass-card rounded-2xl p-8">
+                <h2 class="text-2xl font-semibold text-white mb-6 text-center">用户登录</h2>
+                
+                <!-- 登录表单 -->
+                <form id="loginForm" class="space-y-6">
+                    <div>
+                        <label class="block text-white/90 text-sm font-medium mb-2">用户名或邮箱</label>
+                        <input 
+                            type="text" 
+                            id="username" 
+                            name="username"
+                            placeholder="请输入用户名或邮箱"
+                            class="form-input w-full px-4 py-3 rounded-lg"
+                            required
+                        >
+                    </div>
+                    
+                    <div>
+                        <label class="block text-white/90 text-sm font-medium mb-2">密码</label>
+                        <input 
+                            type="password" 
+                            id="password" 
+                            name="password"
+                            placeholder="请输入密码"
+                            class="form-input w-full px-4 py-3 rounded-lg"
+                            required
+                        >
+                    </div>
+                    
+                    <div class="flex items-center justify-between">
+                        <label class="flex items-center">
+                            <input type="checkbox" class="mr-2 rounded">
+                            <span class="text-white/80 text-sm">记住我</span>
+                        </label>
+                        <a href="#" class="text-blue-300 hover:text-blue-200 text-sm transition-colors">
+                            忘记密码？
+                        </a>
+                    </div>
+                    
+                    <button 
+                        type="submit" 
+                        class="btn-primary w-full py-3 px-4 rounded-lg text-white font-medium"
+                        id="loginBtn"
+                    >
+                        <span id="loginText">登录</span>
+                        <span id="loadingText" class="hidden">登录中...</span>
+                    </button>
+                </form>
+                
+                <!-- 消息显示区域 -->
+                <div id="messageArea" class="mt-4 hidden">
+                    <div id="messageContent" class="p-3 rounded-lg text-sm"></div>
+                </div>
+                
+                <!-- 注册链接 -->
+                <div class="mt-6 text-center">
+                    <p class="text-white/70 text-sm">
+                        还没有账号？ 
+                        <a href="register.html" class="text-blue-300 hover:text-blue-200 font-medium transition-colors">
+                            立即注册
+                        </a>
+                    </p>
+                </div>
+                
+                <!-- 演示账号 -->
+                <div class="mt-4 pt-4 border-t border-white/20">
+                    <p class="text-white/60 text-xs text-center mb-2">演示账号</p>
+                    <div class="flex justify-center space-x-4 text-xs">
+                        <button onclick="fillDemoAccount('admin', 'admin123')" class="text-blue-300 hover:text-blue-200">
+                            管理员
+                        </button>
+                        <button onclick="fillDemoAccount('demo', 'demo123')" class="text-blue-300 hover:text-blue-200">
+                            普通用户
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 版权信息 -->
+            <div class="text-center mt-6">
+                <p class="text-white/60 text-sm">© 2024 IO性能测试管理平台. 保留所有权利.</p>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 创建浮动粒子
+        function createParticles() {
+            const container = document.getElementById('particles');
+            const particleCount = 50;
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                
+                // 随机大小和位置
+                const size = Math.random() * 4 + 2;
+                particle.style.width = size + 'px';
+                particle.style.height = size + 'px';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                
+                // 随机动画延迟
+                particle.style.animationDelay = Math.random() * 6 + 's';
+                particle.style.animationDuration = (Math.random() * 4 + 4) + 's';
+                
+                container.appendChild(particle);
+            }
+        }
+        
+        // 表单动画
+        function animateForm() {
+            anime({
+                targets: '.glass-card',
+                translateY: [50, 0],
+                opacity: [0, 1],
+                duration: 800,
+                easing: 'easeOutQuart',
+                delay: 200
+            });
+            
+            anime({
+                targets: '.form-input',
+                translateX: [-30, 0],
+                opacity: [0, 1],
+                duration: 600,
+                easing: 'easeOutQuart',
+                delay: anime.stagger(100, {start: 400})
+            });
+        }
+        
+        // 显示消息
+        function showMessage(message, type = 'error') {
+            const messageArea = document.getElementById('messageArea');
+            const messageContent = document.getElementById('messageContent');
+            
+            messageContent.textContent = message;
+            messageContent.className = `p-3 rounded-lg text-sm ${type === 'error' ? 'error-message' : 'success-message'}`;
+            
+            messageArea.classList.remove('hidden');
+            
+            // 3秒后自动隐藏
+            setTimeout(() => {
+                messageArea.classList.add('hidden');
+            }, 3000);
+        }
+        
+        // 填充演示账号
+        function fillDemoAccount(username, password) {
+            document.getElementById('username').value = username;
+            document.getElementById('password').value = password;
+            
+            // 添加动画效果
+            anime({
+                targets: '#username, #password',
+                scale: [1, 1.05, 1],
+                duration: 300,
+                easing: 'easeInOutQuad'
+            });
+        }
+        
+        // 处理登录
+        async function handleLogin(event) {
+            event.preventDefault();
+            
+            const loginBtn = document.getElementById('loginBtn');
+            const loginText = document.getElementById('loginText');
+            const loadingText = document.getElementById('loadingText');
+            
+            // 显示加载状态
+            loginBtn.disabled = true;
+            loginText.classList.add('hidden');
+            loadingText.classList.remove('hidden');
+            
+            const formData = new FormData(event.target);
+            const username = formData.get('username');
+            const password = formData.get('password');
+            
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    // 保存令牌到本地存储
+                    localStorage.setItem('access_token', data.access_token);
+                    localStorage.setItem('refresh_token', data.refresh_token);
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    
+                    showMessage('登录成功！正在跳转...', 'success');
+                    
+                    // 跳转到主页面
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 1500);
+                    
+                } else {
+                    showMessage(data.detail || '登录失败');
+                }
+                
+            } catch (error) {
+                showMessage('网络错误，请稍后重试');
+                console.error('Login error:', error);
+            } finally {
+                // 恢复按钮状态
+                loginBtn.disabled = false;
+                loginText.classList.remove('hidden');
+                loadingText.classList.add('hidden');
+            }
+        }
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            createParticles();
+            animateForm();
+            
+            // 绑定表单提交事件
+            document.getElementById('loginForm').addEventListener('submit', handleLogin);
+            
+            // 检查是否已登录
+            const token = localStorage.getItem('access_token');
+            if (token) {
+                // 验证令牌有效性
+                fetch('/api/auth/me', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                })
+                .then(response => {
+                    if (response.ok) {
+                        window.location.href = 'index.html';
+                    } else {
+                        localStorage.clear();
+                    }
+                })
+                .catch(() => {
+                    localStorage.clear();
+                });
+            }
+        });
+    </script>
+</body>
+</html>

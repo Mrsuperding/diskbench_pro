@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IO性能测试管理平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f9fafb;
+        }
+        
+        .hero-section {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #06b6d4 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .hero-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('resources/hero-bg.png') center/cover;
+            opacity: 0.1;
+            z-index: 1;
+        }
+        
+        .hero-content {
+            position: relative;
+            z-index: 2;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e5e7eb;
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .feature-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e5e7eb;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+            border-color: #3b82f6;
+        }
+        
+        .chart-container {
+            height: 300px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 16px;
+            background: white;
+        }
+        
+        .recent-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f3f4f6;
+            transition: background-color 0.2s ease;
+        }
+        
+        .recent-item:hover {
+            background-color: #f9fafb;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        
+        .status-online { background-color: #10b981; }
+        .status-offline { background-color: #ef4444; }
+        .status-running { background-color: #3b82f6; }
+        .status-completed { background-color: #059669; }
+        .status-failed { background-color: #ef4444; }
+        .status-pending { background-color: #f59e0b; }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <h1 class="text-xl font-semibold text-gray-900">IO性能测试平台</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="index.html" class="text-blue-600 hover:text-blue-700 px-3 py-2 rounded-md text-sm font-medium bg-blue-50">
+                        <i class="fas fa-tachometer-alt mr-1"></i>仪表板
+                    </a>
+                    <a href="nodes.html" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
+                        <i class="fas fa-server mr-1"></i>节点管理
+                    </a>
+                    <a href="cases.html" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
+                        <i class="fas fa-file-alt mr-1"></i>用例管理
+                    </a>
+                    <a href="tasks.html" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
+                        <i class="fas fa-tasks mr-1"></i>任务管理
+                    </a>
+                    <div class="relative">
+                        <button id="userMenuBtn" class="flex items-center text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                            <img id="userAvatar" class="h-8 w-8 rounded-full bg-gray-300" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' class='h-8 w-8 text-gray-500' fill='currentColor' viewBox='0 0 24 24'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E" alt="用户头像">
+                        </button>
+                        <div id="userMenu" class="hidden origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 focus:outline-none z-50">
+                            <div class="py-1">
+                                <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">个人设置</a>
+                                <a href="#" onclick="logout()" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">退出登录</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero区域 -->
+    <div class="hero-section">
+        <div class="hero-content max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+            <div class="text-center">
+                <h1 class="text-4xl font-bold text-white mb-4">
+                    IO性能测试管理平台
+                </h1>
+                <p class="text-xl text-blue-100 mb-8 max-w-3xl mx-auto">
+                    专业的前后端分离IO性能测试管理系统，支持分布式节点管理、FIO用例配置、
+                    实时任务监控和性能数据分析，为存储系统性能优化提供全面的测试解决方案。
+                </p>
+                <div class="flex justify-center space-x-4">
+                    <button onclick="window.location.href='nodes.html'" class="bg-white text-blue-600 px-6 py-3 rounded-lg font-medium hover:bg-blue-50 transition-colors">
+                        <i class="fas fa-server mr-2"></i>管理节点
+                    </button>
+                    <button onclick="window.location.href='tasks.html'" class="bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-play mr-2"></i>开始测试
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主要内容 -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <!-- 系统概览 -->
+        <div class="mb-12">
+            <h2 class="text-2xl font-bold text-gray-900 mb-8">系统概览</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="stat-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="p-3 bg-blue-100 rounded-lg">
+                            <i class="fas fa-server text-blue-600 text-xl"></i>
+                        </div>
+                        <span class="text-sm text-gray-500">节点</span>
+                    </div>
+                    <div class="text-3xl font-bold text-gray-900 mb-2" id="totalNodes">0</div>
+                    <div class="text-sm text-gray-600">
+                        <span class="status-dot status-online"></span>
+                        <span id="onlineNodes">0</span> 在线
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="p-3 bg-green-100 rounded-lg">
+                            <i class="fas fa-file-alt text-green-600 text-xl"></i>
+                        </div>
+                        <span class="text-sm text-gray-500">测试用例</span>
+                    </div>
+                    <div class="text-3xl font-bold text-gray-900 mb-2" id="totalCases">0</div>
+                    <div class="text-sm text-gray-600">
+                        <span class="text-blue-600" id="publicCases">0</span> 个公开用例
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="p-3 bg-yellow-100 rounded-lg">
+                            <i class="fas fa-tasks text-yellow-600 text-xl"></i>
+                        </div>
+                        <span class="text-sm text-gray-500">测试任务</span>
+                    </div>
+                    <div class="text-3xl font-bold text-gray-900 mb-2" id="totalTasks">0</div>
+                    <div class="text-sm text-gray-600">
+                        <span class="status-dot status-running"></span>
+                        <span id="runningTasks">0</span> 运行中
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="p-3 bg-purple-100 rounded-lg">
+                            <i class="fas fa-chart-line text-purple-600 text-xl"></i>
+                        </div>
+                        <span class="text-sm text-gray-500">性能数据</span>
+                    </div>
+                    <div class="text-3xl font-bold text-gray-900 mb-2" id="performanceRecords">0</div>
+                    <div class="text-sm text-gray-600">
+                        今日新增 <span class="text-green-600">+0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 功能模块 -->
+        <div class="mb-12">
+            <h2 class="text-2xl font-bold text-gray-900 mb-8">功能模块</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="feature-card" onclick="window.location.href='nodes.html'">
+                    <div class="flex items-center mb-4">
+                        <div class="p-3 bg-blue-100 rounded-lg mr-4">
+                            <i class="fas fa-server text-blue-600 text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-900">节点管理</h3>
+                            <p class="text-sm text-gray-600">管理测试节点</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 mb-4">
+                        配置和管理分布式测试节点，支持SSH连接测试、分区信息同步和节点状态监控。
+                    </p>
+                    <div class="flex items-center text-blue-600 text-sm font-medium">
+                        <span>进入模块</span>
+                        <i class="fas fa-arrow-right ml-2"></i>
+                    </div>
+                </div>
+                
+                <div class="feature-card" onclick="window.location.href='cases.html'">
+                    <div class="flex items-center mb-4">
+                        <div class="p-3 bg-green-100 rounded-lg mr-4">
+                            <i class="fas fa-file-alt text-green-600 text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-900">用例管理</h3>
+                            <p class="text-sm text-gray-600">配置FIO测试用例</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 mb-4">
+                        创建和管理FIO测试用例，支持多种IO模式、块大小、队列深度等参数配置。
+                    </p>
+                    <div class="flex items-center text-green-600 text-sm font-medium">
+                        <span>进入模块</span>
+                        <i class="fas fa-arrow-right ml-2"></i>
+                    </div>
+                </div>
+                
+                <div class="feature-card" onclick="window.location.href='tasks.html'">
+                    <div class="flex items-center mb-4">
+                        <div class="p-3 bg-yellow-100 rounded-lg mr-4">
+                            <i class="fas fa-tasks text-yellow-600 text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-900">任务管理</h3>
+                            <p class="text-sm text-gray-600">执行测试任务</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 mb-4">
+                        创建和执行IO测试任务，实时监控任务进度和性能数据，支持任务克隆和日志查看。
+                    </p>
+                    <div class="flex items-center text-yellow-600 text-sm font-medium">
+                        <span>进入模块</span>
+                        <i class="fas fa-arrow-right ml-2"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 实时监控 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
+            <!-- 性能趋势图 -->
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">性能趋势</h3>
+                <div class="chart-container">
+                    <div id="performanceTrendChart" style="width: 100%; height: 100%;"></div>
+                </div>
+            </div>
+            
+            <!-- 节点状态分布 -->
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">节点状态分布</h3>
+                <div class="chart-container">
+                    <div id="nodeStatusChart" style="width: 100%; height: 100%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 最近活动 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- 最近任务 -->
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-gray-900">最近任务</h3>
+                        <a href="tasks.html" class="text-blue-600 hover:text-blue-700 text-sm font-medium">查看全部</a>
+                    </div>
+                </div>
+                <div id="recentTasks" class="divide-y divide-gray-200">
+                    <!-- 最近任务列表 -->
+                </div>
+            </div>
+            
+            <!-- 最近节点活动 -->
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-gray-900">节点状态</h3>
+                        <a href="nodes.html" class="text-blue-600 hover:text-blue-700 text-sm font-medium">查看全部</a>
+                    </div>
+                </div>
+                <div id="nodeStatusList" class="divide-y divide-gray-200">
+                    <!-- 节点状态列表 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="bg-gray-900 text-white py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <p class="text-gray-400">© 2024 IO性能测试管理平台. 保留所有权利.</p>
+                <p class="text-gray-500 text-sm mt-2">专业的前后端分离IO性能测试管理系统</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/auth.js"></script>
+    <script src="js/index.js"></script>
+</body>
+</html>
